@@ -1,0 +1,52 @@
+- generic [ref=e2]:
+  - banner [ref=e3]:
+    - generic [ref=e4]:
+      - link "SK Sebungkus Kenikmatan Jl. Babakan Jeruk 1 No. 92" [ref=e5] [cursor=pointer]:
+        - /url: /
+        - generic [ref=e6]: SK
+        - generic [ref=e7]:
+          - paragraph [ref=e8]: Sebungkus Kenikmatan
+          - paragraph [ref=e9]: Jl. Babakan Jeruk 1 No. 92
+      - navigation "Navigasi utama" [ref=e13]:
+        - link "Menu" [ref=e14] [cursor=pointer]:
+          - /url: /
+        - link "Antrian" [ref=e21] [cursor=pointer]:
+          - /url: /antrian
+        - link "Riwayat" [ref=e26] [cursor=pointer]:
+          - /url: /riwayat
+        - link "0877 0870 3059" [ref=e32] [cursor=pointer]:
+          - /url: https://wa.me/6287708703059
+        - link "Admin" [ref=e36] [cursor=pointer]:
+          - /url: /admin
+  - main [ref=e37]:
+    - generic [ref=e39]:
+      - generic [ref=e40]:
+        - generic [ref=e41]:
+          - generic [ref=e42]: Buka Hari Ini
+          - generic [ref=e43]: Halal Indonesia
+          - generic [ref=e44]: Paket mulai Rp 13.000
+        - heading "Paket Ayam Jukut & Mie Geprek Hangat" [level=1] [ref=e45]
+        - paragraph [ref=e46]: Pesan langsung dari dapur Sebungkus Kenikmatan. Pilih Ambil Di Tempat atau Diantar, lalu pantau nomor antrian secara langsung.
+        - generic [ref=e47]:
+          - link "Pilih Menu Sekarang" [ref=e48] [cursor=pointer]:
+            - /url: "#daftar-menu"
+          - link "Lihat Antrian Hari Ini" [ref=e49] [cursor=pointer]:
+            - /url: /antrian
+      - generic [ref=e55]:
+        - generic [ref=e56]:
+          - generic [ref=e57]: Info Kedai
+          - generic [ref=e58]: 10:00 - 21:00 WIB
+        - generic [ref=e59]:
+          - generic [ref=e64]:
+            - paragraph [ref=e65]: Alamat Kedai
+            - paragraph [ref=e66]: Jl. Babakan Jeruk 1 No. 92
+          - generic [ref=e73]:
+            - paragraph [ref=e74]: Pilihan Sambal
+            - paragraph [ref=e75]: BBQ, Geprek, Matah, Chili Padi
+    - generic [ref=e76]:
+      - generic [ref=e77]:
+        - generic [ref=e78]:
+          - heading "Daftar Menu" [level=2] [ref=e79]
+          - paragraph [ref=e80]: Pilih sambal favorit Anda sebelum menambahkan ke keranjang.
+        - searchbox "Cari ayam, mie, atau cemilan..." [ref=e82]
+      - button "Semua Menu" [ref=e84] [cursor=pointer]

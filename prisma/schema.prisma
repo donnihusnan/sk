@@ -1,0 +1,95 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum FulfillmentType {
+  AMBIL_DI_TEMPAT
+  DIANTAR
+}
+
+enum OrderStatus {
+  PENDING
+  ACCEPTED
+  PREPARING
+  READY
+  COMPLETED
+  CANCELLED
+}
+
+model StoreConfig {
+  id             Int      @id @default(1)
+  storeName      String   @default("Sebungkus Kenikmatan")
+  isOpen         Boolean  @default(true)
+  closedMessage  String?
+  openTime       String   @default("10:00")
+  closeTime      String   @default("21:00")
+  address        String   @default("Jl. Babakan Jeruk 1 No. 92")
+  whatsappNumber String   @default("087708703059")
+  updatedAt      DateTime @updatedAt
+}
+
+model MenuCategory {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  sortOrder Int        @default(0)
+  items     MenuItem[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model MenuItem {
+  id          String       @id @default(cuid())
+  categoryId  String
+  category    MenuCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  name        String
+  description String?
+  price       Int
+  imageUrl    String?
+  variants    String[]     @default([])
+  isAvailable Boolean      @default(true)
+  sortOrder   Int          @default(0)
+  deletedAt   DateTime?
+  orderItems  OrderItem[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([categoryId, sortOrder])
+}
+
+model Order {
+  id              String          @id @default(cuid())
+  queueNumber     Int
+  queueDate       String
+  customerName    String
+  customerPhone   String
+  fulfillmentType FulfillmentType @default(AMBIL_DI_TEMPAT)
+  deliveryAddress String?
+  notes           String?
+  status          OrderStatus     @default(PENDING)
+  totalAmount     Int
+  items           OrderItem[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@unique([queueDate, queueNumber])
+  @@index([queueDate, status])
+}
+
+model OrderItem {
+  id                String    @id @default(cuid())
+  orderId           String
+  order             Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId        String?
+  menuItem          MenuItem? @relation(fields: [menuItemId], references: [id], onDelete: SetNull)
+  itemNameSnapshot  String
+  variantSnapshot   String?
+  unitPriceSnapshot Int
+  quantity          Int
+  createdAt         DateTime  @default(now())
+
+  @@index([orderId])
+}
