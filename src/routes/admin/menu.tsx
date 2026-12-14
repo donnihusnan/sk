@@ -18,7 +18,7 @@ import {
   uploadMenuImage,
   upsertMenuItem,
 } from '#/server/admin'
-import { formatRupiah } from '#/lib/utils'
+import { formatRupiah, type MenuAddon } from '#/lib/utils'
 
 export const Route = createFileRoute('/admin/menu')({
   beforeLoad: async () => {
@@ -41,6 +41,8 @@ interface EditableMenuItem {
   variantsText: string
   glazesText: string
   toppingsText: string
+  addons: Array<{ name: string; price: string }>
+  addonsMultiSelect: boolean
   isAvailable: boolean
   sortOrder: string
 }
@@ -76,6 +78,8 @@ function AdminMenuPage() {
     variantsText: '',
     glazesText: '',
     toppingsText: '',
+    addons: [],
+    addonsMultiSelect: false,
     isAvailable: true,
     sortOrder: '0',
   })
@@ -101,6 +105,8 @@ function AdminMenuPage() {
       variantsText: '',
       glazesText: '',
       toppingsText: '',
+      addons: [],
+      addonsMultiSelect: false,
       isAvailable: true,
       sortOrder: String(items.length + 1),
     })
@@ -119,6 +125,11 @@ function AdminMenuPage() {
       variantsText: item.variants.join(', '),
       glazesText: item.glazes.join(', '),
       toppingsText: item.toppings.join(', '),
+      addons: item.addons.map((a: MenuAddon) => ({
+        name: a.name,
+        price: String(a.price),
+      })),
+      addonsMultiSelect: item.addonsMultiSelect,
       isAvailable: item.isAvailable,
       sortOrder: String(item.sortOrder),
     })
@@ -141,6 +152,12 @@ function AdminMenuPage() {
         .split(',')
         .map((v) => v.trim())
         .filter(Boolean)
+      const addons = formState.addons
+        .map((a) => ({
+          name: a.name.trim(),
+          price: Math.max(0, Number.parseInt(a.price, 10) || 0),
+        }))
+        .filter((a) => a.name.length > 0)
 
       return upsertFn({
         data: {
@@ -153,6 +170,8 @@ function AdminMenuPage() {
           variants,
           glazes,
           toppings,
+          addons,
+          addonsMultiSelect: formState.addonsMultiSelect,
           isAvailable: formState.isAvailable,
           sortOrder: sortNum,
         },
@@ -278,7 +297,8 @@ function AdminMenuPage() {
 
                   {(item.variants.length > 0 ||
                     item.glazes.length > 0 ||
-                    item.toppings.length > 0) && (
+                    item.toppings.length > 0 ||
+                    item.addons.length > 0) && (
                     <div className="space-y-0.5 text-xs text-muted-foreground">
                       {item.variants.length > 0 && (
                         <p>Varian: {item.variants.join(', ')}</p>
@@ -288,6 +308,14 @@ function AdminMenuPage() {
                       )}
                       {item.toppings.length > 0 && (
                         <p>Topping: {item.toppings.join(', ')}</p>
+                      )}
+                      {item.addons.length > 0 && (
+                        <p className="tabular-nums">
+                          Tambahan:{' '}
+                          {item.addons
+                            .map((a) => `${a.name} (+${formatRupiah(a.price)})`)
+                            .join(', ')}
+                        </p>
                       )}
                     </div>
                   )}
@@ -369,7 +397,8 @@ function AdminMenuPage() {
                       <td className="px-4 py-3 text-xs text-muted-foreground">
                         {item.variants.length === 0 &&
                         item.glazes.length === 0 &&
-                        item.toppings.length === 0 ? (
+                        item.toppings.length === 0 &&
+                        item.addons.length === 0 ? (
                           '—'
                         ) : (
                           <div className="space-y-0.5">
@@ -381,6 +410,17 @@ function AdminMenuPage() {
                             )}
                             {item.toppings.length > 0 && (
                               <p>Topping: {item.toppings.join(', ')}</p>
+                            )}
+                            {item.addons.length > 0 && (
+                              <p className="tabular-nums">
+                                Tambahan:{' '}
+                                {item.addons
+                                  .map(
+                                    (a) =>
+                                      `${a.name} (+${formatRupiah(a.price)})`,
+                                  )
+                                  .join(', ')}
+                              </p>
                             )}
                           </div>
                         )}
@@ -545,6 +585,106 @@ function AdminMenuPage() {
                   }
                 />
               </div>
+            </div>
+
+            <div className="space-y-3 rounded-xl border border-border bg-muted/40 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-medium">
+                  Tambahan / Ganti Berbayar (opsional)
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setFormState((p) => ({
+                      ...p,
+                      addons: [...p.addons, { name: '', price: '1000' }],
+                    }))
+                  }
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Tambah Opsi</span>
+                </Button>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <input
+                  id="menu-addons-multi"
+                  type="checkbox"
+                  checked={formState.addonsMultiSelect}
+                  onChange={(e) =>
+                    setFormState((p) => ({
+                      ...p,
+                      addonsMultiSelect: e.target.checked,
+                    }))
+                  }
+                  className="h-4 w-4 accent-primary"
+                />
+                <label
+                  htmlFor="menu-addons-multi"
+                  className="text-xs font-medium text-foreground"
+                >
+                  Boleh pilih lebih dari 1 opsi (jika tidak dicentang, pelanggan hanya pilih maksimal 1)
+                </label>
+              </div>
+
+              {formState.addons.length === 0 ? (
+                <p className="text-xs text-muted-foreground">
+                  Belum ada opsi tambahan berbayar untuk menu ini.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {formState.addons.map((addon, idx) => (
+                    <div key={idx} className="flex items-center gap-2">
+                      <Input
+                        placeholder="Nama opsi (mis. Ganti Nasi Daun Jeruk)"
+                        value={addon.name}
+                        className="min-w-0 flex-1"
+                        onChange={(e) =>
+                          setFormState((p) => ({
+                            ...p,
+                            addons: p.addons.map((a, i) =>
+                              i === idx ? { ...a, name: e.target.value } : a,
+                            ),
+                          }))
+                        }
+                      />
+                      <Input
+                        type="number"
+                        min={0}
+                        step={500}
+                        placeholder="1000"
+                        className="w-24 shrink-0 tabular-nums"
+                        value={addon.price}
+                        onChange={(e) =>
+                          setFormState((p) => ({
+                            ...p,
+                            addons: p.addons.map((a, i) =>
+                              i === idx ? { ...a, price: e.target.value } : a,
+                            ),
+                          }))
+                        }
+                      />
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label="Hapus opsi tambahan"
+                        className="shrink-0 text-destructive hover:text-destructive"
+                        onClick={() =>
+                          setFormState((p) => ({
+                            ...p,
+                            addons: p.addons.filter((_, i) => i !== idx),
+                          }))
+                        }
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className="space-y-1.5">

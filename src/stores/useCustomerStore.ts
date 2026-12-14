@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import type { MenuAddon } from '#/lib/utils'
 
 export type FulfillmentChoice = 'AMBIL_DI_TEMPAT' | 'DIANTAR'
 
@@ -10,6 +11,7 @@ export interface CartItem {
   variant?: string
   glaze?: string
   toppings?: string[]
+  addons?: MenuAddon[]
   price: number
   quantity: number
   imageUrl?: string | null
@@ -50,9 +52,16 @@ export function buildCartItemKey(
   variant?: string,
   glaze?: string,
   toppings?: string[],
+  addons?: MenuAddon[],
 ): string {
   const sortedToppings = toppings?.length ? [...toppings].sort().join(',') : ''
-  return [menuItemId, variant ?? '', glaze ?? '', sortedToppings].join('::')
+  const sortedAddons = addons?.length
+    ? [...addons]
+        .map((a) => a.name)
+        .sort()
+        .join(',')
+    : ''
+  return [menuItemId, variant ?? '', glaze ?? '', sortedToppings, sortedAddons].join('::')
 }
 
 export const useCustomerStore = create<CustomerStoreState>()(
@@ -71,11 +80,15 @@ export const useCustomerStore = create<CustomerStoreState>()(
           const normalizedToppings = item.toppings?.length
             ? [...item.toppings].sort()
             : undefined
+          const normalizedAddons = item.addons?.length
+            ? [...item.addons].sort((a, b) => a.name.localeCompare(b.name))
+            : undefined
           const key = buildCartItemKey(
             item.menuItemId,
             item.variant,
             item.glaze,
             normalizedToppings,
+            normalizedAddons,
           )
           const existing = state.cart.find((entry) => entry.key === key)
           if (existing) {
@@ -90,7 +103,13 @@ export const useCustomerStore = create<CustomerStoreState>()(
           return {
             cart: [
               ...state.cart,
-              { ...item, toppings: normalizedToppings, key, quantity },
+              {
+                ...item,
+                toppings: normalizedToppings,
+                addons: normalizedAddons,
+                key,
+                quantity,
+              },
             ],
           }
         }),

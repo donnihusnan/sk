@@ -11,6 +11,10 @@ const pool = new Pool({ connectionString })
 const prisma = new PrismaClient({ adapter: new PrismaPg(pool) })
 
 const SAMBAL_VARIANTS = ['BBQ', 'Geprek', 'Matah', 'Chili Padi']
+const PAKET_NASI_ADDONS = [
+  { name: 'Ganti Nasi Daun Jeruk', price: 1000 },
+  { name: 'Ganti Nasi Mercon', price: 1000 },
+]
 const CEMILAN_GLAZES = ['Coklat', 'Matcha', 'Tiramisu']
 const CEMILAN_TOPPINGS = ['Oreo', 'Keju']
 
@@ -24,18 +28,19 @@ const SEED_CATALOG: Array<{
     variants?: string[]
     glazes?: string[]
     toppings?: string[]
+    addons?: Array<{ name: string; price: number }>
   }>
 }> = [
   {
     category: 'Paket Nasi',
     sortOrder: 1,
     items: [
-      { name: 'Paket Nasi Ayam Banjur', price: 18000, variants: SAMBAL_VARIANTS },
-      { name: 'Paket Nasi Ayam Goreng', price: 18000, variants: SAMBAL_VARIANTS },
-      { name: 'Paket Nasi Ayam Serundeng', price: 18000, variants: SAMBAL_VARIANTS },
-      { name: 'Paket Nasi Ayam Katsu', price: 15000, variants: SAMBAL_VARIANTS },
-      { name: 'Paket Nasi Telur', price: 14000, variants: SAMBAL_VARIANTS },
-      { name: 'Paket Nasi Ayam Crispy', price: 13000, variants: SAMBAL_VARIANTS },
+      { name: 'Paket Nasi Ayam Banjur', price: 18000, variants: SAMBAL_VARIANTS, addons: PAKET_NASI_ADDONS },
+      { name: 'Paket Nasi Ayam Goreng', price: 18000, variants: SAMBAL_VARIANTS, addons: PAKET_NASI_ADDONS },
+      { name: 'Paket Nasi Ayam Serundeng', price: 18000, variants: SAMBAL_VARIANTS, addons: PAKET_NASI_ADDONS },
+      { name: 'Paket Nasi Ayam Katsu', price: 15000, variants: SAMBAL_VARIANTS, addons: PAKET_NASI_ADDONS },
+      { name: 'Paket Nasi Telur', price: 14000, variants: SAMBAL_VARIANTS, addons: PAKET_NASI_ADDONS },
+      { name: 'Paket Nasi Ayam Crispy', price: 13000, variants: SAMBAL_VARIANTS, addons: PAKET_NASI_ADDONS },
     ],
   },
   {
@@ -176,6 +181,7 @@ async function main() {
             variants: item.variants ?? [],
             glazes: item.glazes ?? [],
             toppings: item.toppings ?? [],
+            addons: item.addons ?? [],
             isAvailable: true,
             sortOrder: i + 1,
           },

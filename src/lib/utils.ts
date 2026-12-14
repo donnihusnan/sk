@@ -36,3 +36,25 @@ export function formatQueueNumber(num: number): string {
   return `#${String(num).padStart(3, '0')}`
 }
 
+export interface MenuAddon {
+  name: string
+  price: number
+}
+
+export function parseMenuAddons(raw: unknown): MenuAddon[] {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .filter(
+      (item): item is { name: unknown; price: unknown } =>
+        Boolean(item) && typeof item === 'object',
+    )
+    .map((item) => ({
+      name: typeof item.name === 'string' ? item.name.trim() : '',
+      price:
+        typeof item.price === 'number' && Number.isFinite(item.price)
+          ? Math.max(0, Math.round(item.price))
+          : 0,
+    }))
+    .filter((item) => item.name.length > 0)
+}
+

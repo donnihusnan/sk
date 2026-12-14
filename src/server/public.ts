@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 import { prisma } from '#/lib/prisma'
 import { broadcastQueueUpdate } from '#/lib/supabase/server'
-import { getTodayJakartaDate } from '#/lib/utils'
+import { getTodayJakartaDate, parseMenuAddons } from '#/lib/utils'
 
 const createOrderSchema = z
   .object({
@@ -22,6 +22,7 @@ const createOrderSchema = z
           variant: z.string().trim().max(60).optional(),
           glaze: z.string().trim().max(60).optional(),
           toppings: z.array(z.string().trim().min(1).max(60)).max(10).optional(),
+          addons: z.array(z.string().trim().min(1).max(80)).max(20).optional(),
           quantity: z.number().int().min(1).max(99),
         }),
       )
@@ -70,7 +71,13 @@ export const getStorefrontData = createServerFn({ method: 'GET' }).handler(
         address: 'Jl. Babakan Jeruk 1 No. 92',
         whatsappNumber: '087708703059',
       },
-      categories,
+      categories: categories.map((cat) => ({
+        ...cat,
+        items: cat.items.map((item) => ({
+          ...item,
+          addons: parseMenuAddons(item.addons),
+        })),
+      })),
     }
   },
 )
@@ -187,15 +194,42 @@ export const createOrder = createServerFn({ method: 'POST' })
           }
         }
 
+        const menuAddons = parseMenuAddons(menu.addons)
+        const addonMap = new Map(menuAddons.map((a) => [a.name, a]))
+        const selectedAddonNames = [...new Set(requested.addons ?? [])]
+        if (!menu.addonsMultiSelect && selectedAddonNames.length > 1) {
+          throw new Error(
+            `Pilih maksimal 1 opsi tambahan untuk "${menu.name}".`,
+          )
+        }
+        let addonsTotal = 0
+        const selectedAddonLabels: string[] = []
+        for (const addonName of selectedAddonNames) {
+          const matched = addonMap.get(addonName)
+          if (!matched) {
+            throw new Error(
+              `Tambahan "${addonName}" tidak tersedia untuk "${menu.name}".`,
+            )
+          }
+          addonsTotal += matched.price
+          selectedAddonLabels.push(
+            matched.price > 0
+              ? `${matched.name} (+Rp ${matched.price.toLocaleString('id-ID')})`
+              : matched.name,
+          )
+        }
+
         const snapshotParts = [
           requested.variant || null,
           requested.glaze ? `Glaze ${requested.glaze}` : null,
           selectedToppings.length > 0
             ? `Topping ${selectedToppings.join(' & ')}`
             : null,
+          ...selectedAddonLabels,
         ].filter((part): part is string => Boolean(part))
 
-        const lineTotal = menu.price * requested.quantity
+        const unitPrice = menu.price + addonsTotal
+        const lineTotal = unitPrice * requested.quantity
         totalAmount += lineTotal
 
         return {
@@ -203,7 +237,7 @@ export const createOrder = createServerFn({ method: 'POST' })
           itemNameSnapshot: menu.name,
           variantSnapshot:
             snapshotParts.length > 0 ? snapshotParts.join(' • ') : null,
-          unitPriceSnapshot: menu.price,
+          unitPriceSnapshot: unitPrice,
           quantity: requested.quantity,
         }
       })

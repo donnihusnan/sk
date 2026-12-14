@@ -52,7 +52,9 @@ model MenuItem {
   variants    String[]     @default([])
   glazes      String[]     @default([])
   toppings    String[]     @default([])
-  isAvailable Boolean      @default(true)
+  addons            Json         @default("[]")
+  addonsMultiSelect Boolean      @default(false)
+  isAvailable       Boolean      @default(true)
   sortOrder   Int          @default(0)
   deletedAt   DateTime?
   orderItems  OrderItem[]

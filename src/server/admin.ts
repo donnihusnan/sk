@@ -2,7 +2,7 @@ import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
 import { prisma } from '#/lib/prisma'
 import { broadcastQueueUpdate, getSupabaseAdminClient } from '#/lib/supabase/server'
-import { getTodayJakartaDate } from '#/lib/utils'
+import { getTodayJakartaDate, parseMenuAddons } from '#/lib/utils'
 import { adminMiddleware } from '#/server/adminMiddleware'
 
 const toggleStoreSchema = z.object({
@@ -57,6 +57,15 @@ const upsertMenuItemSchema = z.object({
   variants: z.array(z.string().trim().min(1)).default([]),
   glazes: z.array(z.string().trim().min(1)).default([]),
   toppings: z.array(z.string().trim().min(1)).default([]),
+  addons: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1).max(80),
+        price: z.number().int().min(0),
+      }),
+    )
+    .default([]),
+  addonsMultiSelect: z.boolean().default(false),
   isAvailable: z.boolean().default(true),
   sortOrder: z.number().int().min(0).default(0),
 })
@@ -220,7 +229,13 @@ export const getAdminMenu = createServerFn({ method: 'GET' })
       }),
     ])
 
-    return { categories, items }
+    return {
+      categories,
+      items: items.map((item) => ({
+        ...item,
+        addons: parseMenuAddons(item.addons),
+      })),
+    }
   })
 
 export const upsertMenuItem = createServerFn({ method: 'POST' })
@@ -228,7 +243,7 @@ export const upsertMenuItem = createServerFn({ method: 'POST' })
   .validator((data: unknown) => upsertMenuItemSchema.parse(data))
   .handler(async ({ data }) => {
     const payload = {
-      categoryId: data.categoryId,
+      category: { connect: { id: data.categoryId } },
       name: data.name,
       description: data.description || null,
       price: data.price,
@@ -236,6 +251,8 @@ export const upsertMenuItem = createServerFn({ method: 'POST' })
       variants: data.variants,
       glazes: data.glazes,
       toppings: data.toppings,
+      addons: data.addons,
+      addonsMultiSelect: data.addonsMultiSelect,
       isAvailable: data.isAvailable,
       sortOrder: data.sortOrder,
     }

@@ -1,9 +1,18 @@
 import { Link, useRouterState } from '@tanstack/react-router'
+import { useQuery } from '@tanstack/react-query'
+import { useServerFn } from '@tanstack/react-start'
 import { Clock, History, MapPin, Phone, UtensilsCrossed } from 'lucide-react'
+import { getStorefrontData } from '#/server/public'
 import { cn, formatWhatsAppUrl } from '#/lib/utils'
 
 export function PublicHeader() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const fetchStorefront = useServerFn(getStorefrontData)
+  const { data } = useQuery({
+    queryKey: ['storefront'],
+    queryFn: () => fetchStorefront(),
+  })
+  const storeConfig = data?.storeConfig
 
   const navItems = [
     { to: '/' as const, label: 'Menu', icon: UtensilsCrossed },
@@ -12,7 +21,8 @@ export function PublicHeader() {
   ]
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-sm">
+    <>
+      <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-sm">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-6">
         <Link to="/" className="flex items-center gap-2.5 min-w-0">
           <img
@@ -114,5 +124,21 @@ export function PublicHeader() {
         })}
       </nav>
     </header>
+
+      {storeConfig && !storeConfig.isOpen && (
+        <div
+          role="status"
+          className="w-full bg-destructive text-primary-foreground"
+        >
+          <div className="mx-auto flex max-w-6xl items-center justify-center gap-2 px-4 py-2.5 text-center text-sm font-medium sm:px-6">
+            <Clock className="h-4 w-4 shrink-0" />
+            <span>
+              {storeConfig.closedMessage ||
+                'Maaf, kedai sedang tutup sementara. Silakan cek kembali nanti.'}
+            </span>
+          </div>
+        </div>
+      )}
+    </>
   )
 }

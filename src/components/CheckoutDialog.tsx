@@ -87,6 +87,7 @@ export function CheckoutDialog({
             variant: item.variant,
             glaze: item.glaze,
             toppings: item.toppings,
+            addons: item.addons?.map((a) => a.name),
             quantity: item.quantity,
           })),
         },
@@ -213,6 +214,11 @@ export function CheckoutDialog({
                     item.toppings?.length
                       ? `Topping ${item.toppings.join(' & ')}`
                       : null,
+                    ...(item.addons?.map((a) =>
+                      a.price > 0
+                        ? `${a.name} (+${formatRupiah(a.price)})`
+                        : a.name,
+                    ) ?? []),
                   ]
                     .filter(Boolean)
                     .join(' • ')

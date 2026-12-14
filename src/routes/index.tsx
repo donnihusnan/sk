@@ -18,7 +18,7 @@ import { Badge } from "#/components/ui/badge";
 import { Input } from "#/components/ui/input";
 import { getStorefrontData } from "#/server/public";
 import { useCustomerStore } from "#/stores/useCustomerStore";
-import { cn, formatRupiah } from "#/lib/utils";
+import { cn, formatRupiah, type MenuAddon } from "#/lib/utils";
 
 export const Route = createFileRoute("/")({
   component: StorefrontPage,
@@ -34,6 +34,8 @@ interface StoreMenuItem {
   variants: string[];
   glazes: string[];
   toppings: string[];
+  addons: MenuAddon[];
+  addonsMultiSelect: boolean;
   isAvailable: boolean;
   sortOrder: number;
 }
@@ -57,6 +59,9 @@ function StorefrontPage() {
     Record<string, string>
   >({});
   const [selectedToppings, setSelectedToppings] = React.useState<
+    Record<string, string[]>
+  >({});
+  const [selectedAddons, setSelectedAddons] = React.useState<
     Record<string, string[]>
   >({});
   const [justAddedId, setJustAddedId] = React.useState<string | null>(null);
@@ -105,6 +110,22 @@ function StorefrontPage() {
     });
   }
 
+  function toggleAddon(itemId: string, addonName: string, multiSelect: boolean) {
+    setSelectedAddons((prev) => {
+      const current = prev[itemId] ?? [];
+      if (!multiSelect) {
+        return {
+          ...prev,
+          [itemId]: current.includes(addonName) ? [] : [addonName],
+        };
+      }
+      const next = current.includes(addonName)
+        ? current.filter((a) => a !== addonName)
+        : [...current, addonName];
+      return { ...prev, [itemId]: next };
+    });
+  }
+
   function handleAdd(item: StoreMenuItem) {
     const activeVariant =
       item.variants.length > 0
@@ -116,6 +137,11 @@ function StorefrontPage() {
         : undefined;
     const activeToppings =
       item.toppings.length > 0 ? (selectedToppings[item.id] ?? []) : [];
+    const activeAddonNames = selectedAddons[item.id] ?? [];
+    const activeAddons = item.addons.filter((a) =>
+      activeAddonNames.includes(a.name),
+    );
+    const addonsTotal = activeAddons.reduce((sum, a) => sum + a.price, 0);
 
     addToCart({
       menuItemId: item.id,
@@ -123,7 +149,8 @@ function StorefrontPage() {
       variant: activeVariant,
       glaze: activeGlaze,
       toppings: activeToppings.length > 0 ? activeToppings : undefined,
-      price: item.price,
+      addons: activeAddons.length > 0 ? activeAddons : undefined,
+      price: item.price + addonsTotal,
       imageUrl: item.imageUrl,
     });
 
@@ -217,12 +244,6 @@ function StorefrontPage() {
                     </div>
                   </div>
                 </div>
-                {storeConfig && !storeConfig.isOpen && (
-                  <p className="rounded-lg bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive">
-                    {storeConfig.closedMessage ||
-                      "Maaf, kedai sedang tutup sementara. Silakan cek kembali nanti."}
-                  </p>
-                )}
               </div>
             </div>
           </div>
@@ -336,6 +357,11 @@ function StorefrontPage() {
                           ? (selectedGlazes[item.id] ?? item.glazes[0])
                           : undefined;
                       const activeToppings = selectedToppings[item.id] ?? [];
+                      const activeAddonNames = selectedAddons[item.id] ?? [];
+                      const addonsTotal = item.addons
+                        .filter((a) => activeAddonNames.includes(a.name))
+                        .reduce((sum, a) => sum + a.price, 0);
+                      const displayPrice = item.price + addonsTotal;
                       const isAdded = justAddedId === item.id;
 
                       return (
@@ -370,7 +396,7 @@ function StorefrontPage() {
                                 )}
                               </div>
                               <span className="shrink-0 rounded-md bg-accent/25 px-2.5 py-1 text-sm font-bold text-foreground tabular-nums">
-                                {formatRupiah(item.price)}
+                                {formatRupiah(displayPrice)}
                               </span>
                             </div>
 
@@ -463,6 +489,47 @@ function StorefrontPage() {
                                         )}
                                       >
                                         {topping}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            )}
+
+                            {item.addons.length > 0 && (
+                              <div className="space-y-1.5">
+                                <p className="text-xs text-muted-foreground">
+                                  {item.addonsMultiSelect
+                                    ? "Tambahan / ganti (bisa pilih lebih dari 1):"
+                                    : "Tambahan / ganti (opsional, pilih 1):"}
+                                </p>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {item.addons.map((addon) => {
+                                    const selected =
+                                      activeAddonNames.includes(addon.name);
+                                    return (
+                                      <button
+                                        key={addon.name}
+                                        type="button"
+                                        disabled={!item.isAvailable}
+                                        onClick={() =>
+                                          toggleAddon(
+                                            item.id,
+                                            addon.name,
+                                            item.addonsMultiSelect,
+                                          )
+                                        }
+                                        className={cn(
+                                          "rounded-md px-2.5 py-1 text-xs font-medium tabular-nums transition-[background-color,color] duration-150 cursor-pointer",
+                                          selected
+                                            ? "bg-primary text-primary-foreground"
+                                            : "bg-muted text-foreground hover:bg-muted/80",
+                                        )}
+                                      >
+                                        {addon.name}
+                                        {addon.price > 0
+                                          ? ` (+${formatRupiah(addon.price)})`
+                                          : ""}
                                       </button>
                                     );
                                   })}
