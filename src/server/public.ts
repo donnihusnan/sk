@@ -20,6 +20,8 @@ const createOrderSchema = z
         z.object({
           menuItemId: z.string().min(1),
           variant: z.string().trim().max(60).optional(),
+          glaze: z.string().trim().max(60).optional(),
+          toppings: z.array(z.string().trim().min(1).max(60)).max(10).optional(),
           quantity: z.number().int().min(1).max(99),
         }),
       )
@@ -167,6 +169,31 @@ export const createOrder = createServerFn({ method: 'POST' })
             `Varian "${requested.variant}" tidak tersedia untuk "${menu.name}".`,
           )
         }
+        if (
+          menu.glazes.length > 0 &&
+          requested.glaze &&
+          !menu.glazes.includes(requested.glaze)
+        ) {
+          throw new Error(
+            `Glaze "${requested.glaze}" tidak tersedia untuk "${menu.name}".`,
+          )
+        }
+        const selectedToppings = [...new Set(requested.toppings ?? [])]
+        for (const topping of selectedToppings) {
+          if (!menu.toppings.includes(topping)) {
+            throw new Error(
+              `Topping "${topping}" tidak tersedia untuk "${menu.name}".`,
+            )
+          }
+        }
+
+        const snapshotParts = [
+          requested.variant || null,
+          requested.glaze ? `Glaze ${requested.glaze}` : null,
+          selectedToppings.length > 0
+            ? `Topping ${selectedToppings.join(' & ')}`
+            : null,
+        ].filter((part): part is string => Boolean(part))
 
         const lineTotal = menu.price * requested.quantity
         totalAmount += lineTotal
@@ -174,7 +201,8 @@ export const createOrder = createServerFn({ method: 'POST' })
         return {
           menuItemId: menu.id,
           itemNameSnapshot: menu.name,
-          variantSnapshot: requested.variant ?? null,
+          variantSnapshot:
+            snapshotParts.length > 0 ? snapshotParts.join(' • ') : null,
           unitPriceSnapshot: menu.price,
           quantity: requested.quantity,
         }
@@ -211,7 +239,13 @@ export const createOrder = createServerFn({ method: 'POST' })
       })
     })
 
-    await broadcastQueueUpdate(created.queueDate)
+    await broadcastQueueUpdate({
+      queueDate: created.queueDate,
+      eventType: 'new-order',
+      queueNumber: created.queueNumber,
+      customerName: created.customerName,
+      fulfillmentType: created.fulfillmentType,
+    })
 
     return {
       orderId: created.id,

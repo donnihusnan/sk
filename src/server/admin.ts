@@ -55,6 +55,8 @@ const upsertMenuItemSchema = z.object({
   price: z.number().int().min(500, 'Harga minimal Rp 500'),
   imageUrl: z.string().trim().url().optional().or(z.literal('')),
   variants: z.array(z.string().trim().min(1)).default([]),
+  glazes: z.array(z.string().trim().min(1)).default([]),
+  toppings: z.array(z.string().trim().min(1)).default([]),
   isAvailable: z.boolean().default(true),
   sortOrder: z.number().int().min(0).default(0),
 })
@@ -186,7 +188,13 @@ export const updateOrderStatus = createServerFn({ method: 'POST' })
       data: { status: data.status },
     })
 
-    await broadcastQueueUpdate(updated.queueDate)
+    await broadcastQueueUpdate({
+      queueDate: updated.queueDate,
+      eventType: 'status-updated',
+      queueNumber: updated.queueNumber,
+      customerName: updated.customerName,
+      fulfillmentType: updated.fulfillmentType,
+    })
     return {
       id: updated.id,
       status: updated.status,
@@ -226,6 +234,8 @@ export const upsertMenuItem = createServerFn({ method: 'POST' })
       price: data.price,
       imageUrl: data.imageUrl || null,
       variants: data.variants,
+      glazes: data.glazes,
+      toppings: data.toppings,
       isAvailable: data.isAvailable,
       sortOrder: data.sortOrder,
     }

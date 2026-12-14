@@ -39,6 +39,8 @@ interface EditableMenuItem {
   price: string
   imageUrl: string
   variantsText: string
+  glazesText: string
+  toppingsText: string
   isAvailable: boolean
   sortOrder: string
 }
@@ -72,6 +74,8 @@ function AdminMenuPage() {
     price: '',
     imageUrl: '',
     variantsText: '',
+    glazesText: '',
+    toppingsText: '',
     isAvailable: true,
     sortOrder: '0',
   })
@@ -95,6 +99,8 @@ function AdminMenuPage() {
       price: '13000',
       imageUrl: '',
       variantsText: '',
+      glazesText: '',
+      toppingsText: '',
       isAvailable: true,
       sortOrder: String(items.length + 1),
     })
@@ -111,6 +117,8 @@ function AdminMenuPage() {
       price: String(item.price),
       imageUrl: item.imageUrl ?? '',
       variantsText: item.variants.join(', '),
+      glazesText: item.glazes.join(', '),
+      toppingsText: item.toppings.join(', '),
       isAvailable: item.isAvailable,
       sortOrder: String(item.sortOrder),
     })
@@ -125,6 +133,14 @@ function AdminMenuPage() {
         .split(',')
         .map((v) => v.trim())
         .filter(Boolean)
+      const glazes = formState.glazesText
+        .split(',')
+        .map((v) => v.trim())
+        .filter(Boolean)
+      const toppings = formState.toppingsText
+        .split(',')
+        .map((v) => v.trim())
+        .filter(Boolean)
 
       return upsertFn({
         data: {
@@ -135,6 +151,8 @@ function AdminMenuPage() {
           price: Number.isNaN(priceNum) ? 0 : priceNum,
           imageUrl: formState.imageUrl || undefined,
           variants,
+          glazes,
+          toppings,
           isAvailable: formState.isAvailable,
           sortOrder: sortNum,
         },
@@ -258,10 +276,20 @@ function AdminMenuPage() {
                     </span>
                   </div>
 
-                  {item.variants.length > 0 && (
-                    <p className="text-xs text-muted-foreground">
-                      Varian: {item.variants.join(', ')}
-                    </p>
+                  {(item.variants.length > 0 ||
+                    item.glazes.length > 0 ||
+                    item.toppings.length > 0) && (
+                    <div className="space-y-0.5 text-xs text-muted-foreground">
+                      {item.variants.length > 0 && (
+                        <p>Varian: {item.variants.join(', ')}</p>
+                      )}
+                      {item.glazes.length > 0 && (
+                        <p>Glaze: {item.glazes.join(', ')}</p>
+                      )}
+                      {item.toppings.length > 0 && (
+                        <p>Topping: {item.toppings.join(', ')}</p>
+                      )}
+                    </div>
                   )}
 
                   <div className="flex items-center justify-between border-t border-border/60 pt-2.5">
@@ -339,9 +367,23 @@ function AdminMenuPage() {
                         {formatRupiah(item.price)}
                       </td>
                       <td className="px-4 py-3 text-xs text-muted-foreground">
-                        {item.variants.length > 0
-                          ? item.variants.join(', ')
-                          : '—'}
+                        {item.variants.length === 0 &&
+                        item.glazes.length === 0 &&
+                        item.toppings.length === 0 ? (
+                          '—'
+                        ) : (
+                          <div className="space-y-0.5">
+                            {item.variants.length > 0 && (
+                              <p>{item.variants.join(', ')}</p>
+                            )}
+                            {item.glazes.length > 0 && (
+                              <p>Glaze: {item.glazes.join(', ')}</p>
+                            )}
+                            {item.toppings.length > 0 && (
+                              <p>Topping: {item.toppings.join(', ')}</p>
+                            )}
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-3">
                         <button
@@ -474,6 +516,35 @@ function AdminMenuPage() {
                   setFormState((p) => ({ ...p, variantsText: e.target.value }))
                 }
               />
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label htmlFor="menu-glazes" className="text-sm font-medium">
+                  Pilihan Glaze (pisahkan dengan koma)
+                </label>
+                <Input
+                  id="menu-glazes"
+                  placeholder="Coklat, Matcha, Tiramisu"
+                  value={formState.glazesText}
+                  onChange={(e) =>
+                    setFormState((p) => ({ ...p, glazesText: e.target.value }))
+                  }
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="menu-toppings" className="text-sm font-medium">
+                  Pilihan Topping (pisahkan dengan koma)
+                </label>
+                <Input
+                  id="menu-toppings"
+                  placeholder="Oreo, Keju"
+                  value={formState.toppingsText}
+                  onChange={(e) =>
+                    setFormState((p) => ({ ...p, toppingsText: e.target.value }))
+                  }
+                />
+              </div>
             </div>
 
             <div className="space-y-1.5">

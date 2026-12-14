@@ -46,12 +46,27 @@ export function getSupabaseAdminClient() {
   })
 }
 
-export async function broadcastQueueUpdate(queueDate: string) {
+export interface QueueBroadcastPayload {
+  queueDate: string
+  eventType?: 'new-order' | 'status-updated'
+  queueNumber?: number
+  customerName?: string
+  fulfillmentType?: 'AMBIL_DI_TEMPAT' | 'DIANTAR'
+}
+
+export async function broadcastQueueUpdate(
+  queueDateOrPayload: string | QueueBroadcastPayload,
+) {
   const url = process.env.VITE_SUPABASE_URL
   const key =
     process.env.SUPABASE_SERVICE_ROLE_KEY ?? process.env.VITE_SUPABASE_ANON_KEY
 
   if (!url || !key) return
+
+  const payload: QueueBroadcastPayload =
+    typeof queueDateOrPayload === 'string'
+      ? { queueDate: queueDateOrPayload }
+      : queueDateOrPayload
 
   const client = createClient(url, key, {
     auth: { autoRefreshToken: false, persistSession: false },
@@ -59,7 +74,7 @@ export async function broadcastQueueUpdate(queueDate: string) {
 
   try {
     const channel = client.channel('queue:today')
-    await channel.httpSend('queue-updated', { queueDate })
+    await channel.httpSend('queue-updated', payload)
     await client.removeChannel(channel)
   } catch (err) {
     console.warn('Realtime broadcast skipped:', err)

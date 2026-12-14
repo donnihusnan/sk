@@ -11,6 +11,11 @@ import {
 } from 'lucide-react'
 import { Button } from '#/components/ui/button'
 import { Dialog, DialogContent } from '#/components/ui/dialog'
+import {
+  AdminNotificationControls,
+  AdminOrderNotifier,
+  usePendingOrdersCount,
+} from '#/components/AdminOrderNotifier'
 import { logoutAdmin } from '#/server/adminAuth'
 import { cn } from '#/lib/utils'
 
@@ -25,6 +30,8 @@ export function AdminShell({ adminEmail, children }: AdminShellProps) {
   const signOutFn = useServerFn(logoutAdmin)
   const [signingOut, setSigningOut] = React.useState(false)
   const [logoutDialogOpen, setLogoutDialogOpen] = React.useState(false)
+  const pendingOrders = usePendingOrdersCount()
+  const pendingCount = pendingOrders.length
 
   const links = [
     { to: '/admin' as const, label: 'Pesanan', icon: ClipboardList },
@@ -82,10 +89,24 @@ export function AdminShell({ adminEmail, children }: AdminShellProps) {
                   >
                     <Icon className="h-4 w-4 shrink-0" />
                     <span>{item.label}</span>
+                    {item.to === '/admin' && pendingCount > 0 && (
+                      <span
+                        className={cn(
+                          'ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums',
+                          active
+                            ? 'bg-primary-foreground text-primary'
+                            : 'bg-primary text-primary-foreground',
+                        )}
+                      >
+                        {pendingCount}
+                      </span>
+                    )}
                   </Link>
                 )
               })}
             </nav>
+
+            <AdminNotificationControls />
 
             <Link
               to="/"
@@ -129,11 +150,25 @@ export function AdminShell({ adminEmail, children }: AdminShellProps) {
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" />
                 <span>{item.label}</span>
+                {item.to === '/admin' && pendingCount > 0 && (
+                  <span
+                    className={cn(
+                      'inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold tabular-nums',
+                      active
+                        ? 'bg-primary-foreground text-primary'
+                        : 'bg-primary text-primary-foreground',
+                    )}
+                  >
+                    {pendingCount}
+                  </span>
+                )}
               </Link>
             )
           })}
         </nav>
       </header>
+
+      <AdminOrderNotifier />
 
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
         {children}

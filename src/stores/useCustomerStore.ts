@@ -8,6 +8,8 @@ export interface CartItem {
   menuItemId: string
   name: string
   variant?: string
+  glaze?: string
+  toppings?: string[]
   price: number
   quantity: number
   imageUrl?: string | null
@@ -43,8 +45,14 @@ interface CustomerStoreState {
   clearOrderHistory: () => void
 }
 
-export function buildCartItemKey(menuItemId: string, variant?: string): string {
-  return variant ? `${menuItemId}::${variant}` : menuItemId
+export function buildCartItemKey(
+  menuItemId: string,
+  variant?: string,
+  glaze?: string,
+  toppings?: string[],
+): string {
+  const sortedToppings = toppings?.length ? [...toppings].sort().join(',') : ''
+  return [menuItemId, variant ?? '', glaze ?? '', sortedToppings].join('::')
 }
 
 export const useCustomerStore = create<CustomerStoreState>()(
@@ -60,7 +68,15 @@ export const useCustomerStore = create<CustomerStoreState>()(
       orderHistory: [],
       addToCart: (item, quantity = 1) =>
         set((state) => {
-          const key = buildCartItemKey(item.menuItemId, item.variant)
+          const normalizedToppings = item.toppings?.length
+            ? [...item.toppings].sort()
+            : undefined
+          const key = buildCartItemKey(
+            item.menuItemId,
+            item.variant,
+            item.glaze,
+            normalizedToppings,
+          )
           const existing = state.cart.find((entry) => entry.key === key)
           if (existing) {
             return {
@@ -72,7 +88,10 @@ export const useCustomerStore = create<CustomerStoreState>()(
             }
           }
           return {
-            cart: [...state.cart, { ...item, key, quantity }],
+            cart: [
+              ...state.cart,
+              { ...item, toppings: normalizedToppings, key, quantity },
+            ],
           }
         }),
       updateQuantity: (key, quantity) =>

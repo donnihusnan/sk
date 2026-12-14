@@ -85,6 +85,8 @@ export function CheckoutDialog({
           items: cart.map((item) => ({
             menuItemId: item.menuItemId,
             variant: item.variant,
+            glaze: item.glaze,
+            toppings: item.toppings,
             quantity: item.quantity,
           })),
         },
@@ -204,7 +206,18 @@ export function CheckoutDialog({
                   Belum ada menu di keranjang.
                 </p>
               ) : (
-                cart.map((item) => (
+                cart.map((item) => {
+                  const optionSummary = [
+                    item.variant || null,
+                    item.glaze ? `Glaze ${item.glaze}` : null,
+                    item.toppings?.length
+                      ? `Topping ${item.toppings.join(' & ')}`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' • ')
+
+                  return (
                   <div
                     key={item.key}
                     className="flex items-center justify-between gap-3 rounded-lg bg-muted/60 px-3 py-2.5"
@@ -214,7 +227,7 @@ export function CheckoutDialog({
                         {item.name}
                       </p>
                       <p className="text-xs text-muted-foreground tabular-nums">
-                        {item.variant ? `Sambal ${item.variant} • ` : ''}
+                        {optionSummary ? `${optionSummary} • ` : ''}
                         {formatRupiah(item.price)}
                       </p>
                     </div>
@@ -249,7 +262,8 @@ export function CheckoutDialog({
                       </button>
                     </div>
                   </div>
-                ))
+                  )
+                })
               )}
             </div>
 

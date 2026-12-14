@@ -11,6 +11,8 @@ const pool = new Pool({ connectionString })
 const prisma = new PrismaClient({ adapter: new PrismaPg(pool) })
 
 const SAMBAL_VARIANTS = ['BBQ', 'Geprek', 'Matah', 'Chili Padi']
+const CEMILAN_GLAZES = ['Coklat', 'Matcha', 'Tiramisu']
+const CEMILAN_TOPPINGS = ['Oreo', 'Keju']
 
 const SEED_CATALOG: Array<{
   category: string
@@ -20,6 +22,8 @@ const SEED_CATALOG: Array<{
     price: number
     description?: string
     variants?: string[]
+    glazes?: string[]
+    toppings?: string[]
   }>
 }> = [
   {
@@ -67,9 +71,9 @@ const SEED_CATALOG: Array<{
       { name: 'Pisang Keju', price: 7000 },
       { name: 'Tahu si Huha', price: 3000 },
       { name: 'Pisang Crispy', price: 7000 },
-      { name: 'Cheeseroll', price: 10000 },
-      { name: 'Bananaroll', price: 10000 },
-      { name: 'Pisang Crispy Lumer', price: 10000 },
+      { name: 'Cheeseroll', price: 10000, glazes: CEMILAN_GLAZES, toppings: CEMILAN_TOPPINGS },
+      { name: 'Bananaroll', price: 10000, glazes: CEMILAN_GLAZES, toppings: CEMILAN_TOPPINGS },
+      { name: 'Pisang Crispy Lumer', price: 10000, glazes: CEMILAN_GLAZES, toppings: CEMILAN_TOPPINGS },
     ],
   },
   {
@@ -170,6 +174,8 @@ async function main() {
             description: item.description ?? null,
             price: item.price,
             variants: item.variants ?? [],
+            glazes: item.glazes ?? [],
+            toppings: item.toppings ?? [],
             isAvailable: true,
             sortOrder: i + 1,
           },

@@ -32,6 +32,8 @@ interface StoreMenuItem {
   price: number;
   imageUrl: string | null;
   variants: string[];
+  glazes: string[];
+  toppings: string[];
   isAvailable: boolean;
   sortOrder: number;
 }
@@ -50,6 +52,12 @@ function StorefrontPage() {
   const [searchQuery, setSearchQuery] = React.useState("");
   const [selectedVariants, setSelectedVariants] = React.useState<
     Record<string, string>
+  >({});
+  const [selectedGlazes, setSelectedGlazes] = React.useState<
+    Record<string, string>
+  >({});
+  const [selectedToppings, setSelectedToppings] = React.useState<
+    Record<string, string[]>
   >({});
   const [justAddedId, setJustAddedId] = React.useState<string | null>(null);
   const [checkoutOpen, setCheckoutOpen] = React.useState(false);
@@ -87,16 +95,34 @@ function StorefrontPage() {
     ? cart.reduce((sum, item) => sum + item.price * item.quantity, 0)
     : 0;
 
+  function toggleTopping(itemId: string, topping: string) {
+    setSelectedToppings((prev) => {
+      const current = prev[itemId] ?? [];
+      const next = current.includes(topping)
+        ? current.filter((t) => t !== topping)
+        : [...current, topping];
+      return { ...prev, [itemId]: next };
+    });
+  }
+
   function handleAdd(item: StoreMenuItem) {
     const activeVariant =
       item.variants.length > 0
         ? (selectedVariants[item.id] ?? item.variants[0])
         : undefined;
+    const activeGlaze =
+      item.glazes.length > 0
+        ? (selectedGlazes[item.id] ?? item.glazes[0])
+        : undefined;
+    const activeToppings =
+      item.toppings.length > 0 ? (selectedToppings[item.id] ?? []) : [];
 
     addToCart({
       menuItemId: item.id,
       name: item.name,
       variant: activeVariant,
+      glaze: activeGlaze,
+      toppings: activeToppings.length > 0 ? activeToppings : undefined,
       price: item.price,
       imageUrl: item.imageUrl,
     });
@@ -305,6 +331,11 @@ function StorefrontPage() {
                         item.variants.length > 0
                           ? (selectedVariants[item.id] ?? item.variants[0])
                           : undefined;
+                      const activeGlaze =
+                        item.glazes.length > 0
+                          ? (selectedGlazes[item.id] ?? item.glazes[0])
+                          : undefined;
+                      const activeToppings = selectedToppings[item.id] ?? [];
                       const isAdded = justAddedId === item.id;
 
                       return (
@@ -346,7 +377,9 @@ function StorefrontPage() {
                             {item.variants.length > 0 && (
                               <div className="space-y-1.5">
                                 <p className="text-xs text-muted-foreground">
-                                  Pilih sambal:
+                                  {category.name.toLowerCase() === "cemilan"
+                                    ? "Pilih varian:"
+                                    : "Pilih sambal:"}
                                 </p>
                                 <div className="flex flex-wrap gap-1.5">
                                   {item.variants.map((variant) => (
@@ -370,6 +403,69 @@ function StorefrontPage() {
                                       {variant}
                                     </button>
                                   ))}
+                                </div>
+                              </div>
+                            )}
+
+                            {item.glazes.length > 0 && (
+                              <div className="space-y-1.5">
+                                <p className="text-xs text-muted-foreground">
+                                  Pilih glaze:
+                                </p>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {item.glazes.map((glaze) => (
+                                    <button
+                                      key={glaze}
+                                      type="button"
+                                      disabled={!item.isAvailable}
+                                      onClick={() =>
+                                        setSelectedGlazes((prev) => ({
+                                          ...prev,
+                                          [item.id]: glaze,
+                                        }))
+                                      }
+                                      className={cn(
+                                        "rounded-md px-2.5 py-1 text-xs font-medium transition-[background-color,color] duration-150 cursor-pointer",
+                                        activeGlaze === glaze
+                                          ? "bg-secondary text-secondary-foreground"
+                                          : "bg-muted text-foreground hover:bg-muted/80",
+                                      )}
+                                    >
+                                      {glaze}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            {item.toppings.length > 0 && (
+                              <div className="space-y-1.5">
+                                <p className="text-xs text-muted-foreground">
+                                  Pilih topping (opsional):
+                                </p>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {item.toppings.map((topping) => {
+                                    const selected =
+                                      activeToppings.includes(topping);
+                                    return (
+                                      <button
+                                        key={topping}
+                                        type="button"
+                                        disabled={!item.isAvailable}
+                                        onClick={() =>
+                                          toggleTopping(item.id, topping)
+                                        }
+                                        className={cn(
+                                          "rounded-md px-2.5 py-1 text-xs font-medium transition-[background-color,color] duration-150 cursor-pointer",
+                                          selected
+                                            ? "bg-primary text-primary-foreground"
+                                            : "bg-muted text-foreground hover:bg-muted/80",
+                                        )}
+                                      >
+                                        {topping}
+                                      </button>
+                                    );
+                                  })}
                                 </div>
                               </div>
                             )}
