@@ -320,6 +320,10 @@ export function AdminOrderNotifier() {
     }
   }, [queryClient, triggerAlert])
 
+  function dismissAlert(id: string) {
+    setAlerts((prev) => prev.filter((a) => a.id !== id))
+  }
+
   if (alerts.length === 0) return null
 
   return (
@@ -331,46 +335,50 @@ export function AdminOrderNotifier() {
       {alerts.map((alert) => (
         <div
           key={alert.id}
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm"
+          onClick={() => dismissAlert(alert.id)}
+          className="flex items-start justify-between gap-3 rounded-xl border border-primary/30 bg-primary/10 px-4 py-3 text-sm cursor-pointer transition-[transform,background-color] duration-150 hover:bg-primary/15 active:scale-[0.99]"
         >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <BellRing className="h-4 w-4 shrink-0 text-primary" />
-            <p className="font-medium text-foreground">
-              Pesanan baru{' '}
-              <span className="font-bold text-primary tabular-nums">
-                {formatQueueNumber(alert.queueNumber)}
-              </span>{' '}
-              dari <span className="font-semibold">{alert.customerName}</span> (
-              {alert.fulfillmentType === 'DIANTAR'
-                ? 'Diantar'
-                : 'Ambil Di Tempat'}
-              )
-            </p>
+          <div className="flex flex-1 min-w-0 items-start gap-2.5">
+            <BellRing className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <div className="min-w-0 space-y-2">
+              <p className="font-medium text-foreground">
+                Pesanan baru{' '}
+                <span className="font-bold text-primary tabular-nums">
+                  {formatQueueNumber(alert.queueNumber)}
+                </span>{' '}
+                dari <span className="font-semibold">{alert.customerName}</span>{' '}
+                (
+                {alert.fulfillmentType === 'DIANTAR'
+                  ? 'Diantar'
+                  : 'Ambil Di Tempat'}
+                )
+              </p>
+              {pathname !== '/admin' && (
+                <Link
+                  to="/admin"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    dismissAlert(alert.id)
+                  }}
+                  className="inline-flex h-8 items-center rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+                >
+                  Lihat Pesanan
+                </Link>
+              )}
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            {pathname !== '/admin' && (
-              <Link
-                to="/admin"
-                onClick={() =>
-                  setAlerts((prev) => prev.filter((a) => a.id !== alert.id))
-                }
-                className="inline-flex h-8 items-center rounded-lg bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90"
-              >
-                Lihat Pesanan
-              </Link>
-            )}
-            <button
-              type="button"
-              aria-label="Tutup notifikasi"
-              onClick={() =>
-                setAlerts((prev) => prev.filter((a) => a.id !== alert.id))
-              }
-              className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
+          <button
+            type="button"
+            aria-label="Tutup notifikasi"
+            onClick={(e) => {
+              e.stopPropagation()
+              dismissAlert(alert.id)
+            }}
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
       ))}
     </div>

@@ -316,22 +316,22 @@ function AdminOrdersPage() {
                       {order.items.map((item) => (
                         <div
                           key={item.id}
-                          className="flex items-center justify-between text-sm"
+                          className="flex items-start justify-between gap-3 text-sm"
                         >
-                          <span>
+                          <span className="min-w-0">
                             {item.quantity}x {item.itemNameSnapshot}
                             {item.variantSnapshot
                               ? ` (${item.variantSnapshot})`
                               : ''}
                           </span>
-                          <span className="text-muted-foreground tabular-nums">
+                          <span className="shrink-0 whitespace-nowrap text-muted-foreground tabular-nums">
                             {formatRupiah(item.unitPriceSnapshot * item.quantity)}
                           </span>
                         </div>
                       ))}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <div className="grid grid-cols-2 gap-2 pt-1 sm:flex sm:flex-wrap sm:items-center">
                       {order.status === 'PENDING' && (
                         <Button
                           size="sm"
@@ -400,7 +400,7 @@ function AdminOrdersPage() {
                             <Button
                               size="sm"
                               variant="ghost"
-                              className="text-destructive hover:text-destructive"
+                              className="border border-destructive/25 text-destructive hover:bg-destructive/10 hover:text-destructive sm:border-transparent"
                               disabled={statusMutation.isPending}
                               onClick={() =>
                                 statusMutation.mutate({
