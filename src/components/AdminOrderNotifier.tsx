@@ -17,18 +17,37 @@ interface IncomingAlert {
   fulfillmentType: 'AMBIL_DI_TEMPAT' | 'DIANTAR'
 }
 
-function playOrderChime() {
-  if (typeof window === 'undefined') return
+let sharedAudioCtx: AudioContext | null = null
+
+function getOrCreateAudioContext(): AudioContext | null {
+  if (typeof window === 'undefined') return null
   const AudioCtx =
     window.AudioContext ||
     (window as unknown as { webkitAudioContext?: typeof AudioContext })
       .webkitAudioContext
-  if (!AudioCtx) return
+  if (!AudioCtx) return null
+  if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
+    sharedAudioCtx = new AudioCtx()
+  }
+  return sharedAudioCtx
+}
+
+function unlockAudioContext() {
+  const ctx = getOrCreateAudioContext()
+  if (ctx && ctx.state === 'suspended') {
+    void ctx.resume().catch(() => undefined)
+  }
+}
+
+async function playOrderChime() {
+  const ctx = getOrCreateAudioContext()
+  if (!ctx) return
 
   try {
-    const ctx = new AudioCtx()
+    if (ctx.state === 'suspended') {
+      await ctx.resume()
+    }
     const now = ctx.currentTime
-
     const notes = [
       { freq: 880, start: 0, duration: 0.16 },
       { freq: 1174.66, start: 0.14, duration: 0.28 },
@@ -41,7 +60,7 @@ function playOrderChime() {
       osc.frequency.setValueAtTime(note.freq, now + note.start)
 
       gain.gain.setValueAtTime(0.001, now + note.start)
-      gain.gain.exponentialRampToValueAtTime(0.22, now + note.start + 0.02)
+      gain.gain.exponentialRampToValueAtTime(0.24, now + note.start + 0.02)
       gain.gain.exponentialRampToValueAtTime(
         0.001,
         now + note.start + note.duration,
@@ -52,12 +71,36 @@ function playOrderChime() {
       osc.start(now + note.start)
       osc.stop(now + note.start + note.duration + 0.02)
     }
-
-    window.setTimeout(() => {
-      void ctx.close().catch(() => undefined)
-    }, 700)
   } catch {
     // Ignore autoplay restrictions until user interacts with page
+  }
+}
+
+async function showSystemNotification(
+  title: string,
+  options: NotificationOptions,
+) {
+  if (typeof window === 'undefined' || !('Notification' in window)) return
+  if (window.Notification.permission !== 'granted') return
+
+  if ('serviceWorker' in navigator) {
+    try {
+      const registration = await navigator.serviceWorker.ready
+      await registration.showNotification(title, options)
+      return
+    } catch {
+      // Fall through to Notification constructor if SW is unavailable
+    }
+  }
+
+  try {
+    const notif = new window.Notification(title, options)
+    notif.onclick = () => {
+      window.focus()
+      notif.close()
+    }
+  } catch {
+    // Mobile browsers disallow `new Notification()` without ServiceWorkerRegistration
   }
 }
 
@@ -94,25 +137,32 @@ export function AdminNotificationControls() {
   }, [])
 
   function toggleSound() {
+    unlockAudioContext()
     setSoundEnabled((prev) => {
       const next = !prev
       window.localStorage.setItem(SOUND_PREF_KEY, String(next))
       if (next) {
-        playOrderChime()
+        void playOrderChime()
       }
       return next
     })
   }
 
   async function requestDesktopPermission() {
+    unlockAudioContext()
     if (!('Notification' in window)) return
-    const result = await window.Notification.requestPermission()
-    setNotifPermission(result)
-    if (result === 'granted') {
-      new window.Notification('Notifikasi Pesanan Aktif', {
-        body: 'Anda akan menerima pemberitahuan saat ada pesanan baru masuk.',
-        icon: '/favicon.png',
-      })
+    try {
+      const result = await window.Notification.requestPermission()
+      setNotifPermission(result)
+      if (result === 'granted') {
+        await showSystemNotification('Notifikasi Pesanan Aktif', {
+          body: 'Anda akan menerima pemberitahuan saat ada pesanan baru masuk.',
+          icon: '/favicon.png',
+          data: { url: '/admin' },
+        })
+      }
+    } catch {
+      // Ignore permission prompt errors
     }
   }
 
@@ -165,6 +215,24 @@ export function AdminOrderNotifier() {
   const initializedRef = React.useRef(false)
   const seenQueueKeysRef = React.useRef<Set<string>>(new Set())
 
+  // Register Service Worker for Android Chrome notifications and unlock AudioContext on first gesture
+  React.useEffect(() => {
+    if ('serviceWorker' in navigator) {
+      void navigator.serviceWorker.register('/sw.js').catch(() => undefined)
+    }
+
+    const handleGesture = () => {
+      unlockAudioContext()
+    }
+    window.addEventListener('pointerdown', handleGesture, { passive: true })
+    window.addEventListener('keydown', handleGesture, { passive: true })
+
+    return () => {
+      window.removeEventListener('pointerdown', handleGesture)
+      window.removeEventListener('keydown', handleGesture)
+    }
+  }, [])
+
   const triggerAlert = React.useCallback((alert: IncomingAlert) => {
     const dedupeKey = `${getTodayJakartaDate()}:${alert.queueNumber}`
     if (seenQueueKeysRef.current.has(dedupeKey)) return
@@ -174,28 +242,23 @@ export function AdminOrderNotifier() {
 
     const soundPref = window.localStorage.getItem(SOUND_PREF_KEY)
     if (soundPref !== 'false') {
-      playOrderChime()
+      void playOrderChime()
+    }
+    if ('vibrate' in navigator) {
+      navigator.vibrate([180, 90, 180])
     }
 
-    if (
-      'Notification' in window &&
-      window.Notification.permission === 'granted'
-    ) {
-      const fulfillmentLabel =
-        alert.fulfillmentType === 'DIANTAR' ? 'Diantar' : 'Ambil Di Tempat'
-      const notif = new window.Notification(
-        `Pesanan Baru ${formatQueueNumber(alert.queueNumber)}`,
-        {
-          body: `${alert.customerName} • ${fulfillmentLabel}`,
-          icon: '/favicon.png',
-          tag: dedupeKey,
-        },
-      )
-      notif.onclick = () => {
-        window.focus()
-        notif.close()
-      }
-    }
+    const fulfillmentLabel =
+      alert.fulfillmentType === 'DIANTAR' ? 'Diantar' : 'Ambil Di Tempat'
+    void showSystemNotification(
+      `Pesanan Baru ${formatQueueNumber(alert.queueNumber)}`,
+      {
+        body: `${alert.customerName} • ${fulfillmentLabel}`,
+        icon: '/favicon.png',
+        tag: dedupeKey,
+        data: { url: '/admin' },
+      },
+    )
   }, [])
 
   // Seed seen keys on initial load so existing PENDING orders don't ring on page open
@@ -313,4 +376,3 @@ export function AdminOrderNotifier() {
     </div>
   )
 }
-
