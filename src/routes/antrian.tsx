@@ -28,7 +28,7 @@ function QueueBoardPage() {
   const { data, isLoading, isFetching, refetch } = useQuery({
     queryKey: ['queue', 'today'],
     queryFn: () => fetchQueue(),
-    refetchInterval: 20_000,
+    refetchInterval: 60_000,
   })
 
   const orders = data?.orders ?? []

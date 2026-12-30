@@ -204,13 +204,36 @@ function AdminMenuPage() {
     },
   })
 
-  async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    if (!file) return
-
-    setUploadingImage(true)
-    setFormError(null)
+  async function compressImageToWebp(file: File): Promise<{
+    fileName: string
+    mimeType: string
+    base64: string
+  }> {
+    const bitmap = await createImageBitmap(file)
     try {
+      const maxWidth = 800
+      const scale = bitmap.width > maxWidth ? maxWidth / bitmap.width : 1
+      const width = Math.round(bitmap.width * scale)
+      const height = Math.round(bitmap.height * scale)
+
+      const canvas = document.createElement('canvas')
+      canvas.width = width
+      canvas.height = height
+      const ctx = canvas.getContext('2d')
+      if (!ctx) {
+        throw new Error('Canvas context tidak tersedia.')
+      }
+      ctx.drawImage(bitmap, 0, 0, width, height)
+
+      const webpBlob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((blob) => resolve(blob), 'image/webp', 0.82),
+      )
+
+      const targetBlob = webpBlob ?? file
+      const targetMime = webpBlob ? 'image/webp' : file.type
+      const baseName = file.name.replace(/\.[^.]+$/, '') || 'menu'
+      const targetName = webpBlob ? `${baseName}.webp` : file.name
+
       const base64 = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader()
         reader.onload = () => {
@@ -218,15 +241,26 @@ function AdminMenuPage() {
           resolve(result.split(',')[1] ?? '')
         }
         reader.onerror = () => reject(new Error('Gagal membaca file gambar.'))
-        reader.readAsDataURL(file)
+        reader.readAsDataURL(targetBlob)
       })
 
+      return { fileName: targetName, mimeType: targetMime, base64 }
+    } finally {
+      bitmap.close()
+    }
+  }
+
+  async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    setUploadingImage(true)
+    setFormError(null)
+    try {
+      const compressed = await compressImageToWebp(file)
+
       const uploaded = await uploadFn({
-        data: {
-          fileName: file.name,
-          mimeType: file.type,
-          base64,
-        },
+        data: compressed,
       })
       setFormState((prev) => ({ ...prev, imageUrl: uploaded.publicUrl }))
     } catch (err) {

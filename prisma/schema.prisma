@@ -96,4 +96,5 @@ model OrderItem {
   createdAt         DateTime  @default(now())
 
   @@index([orderId])
+  @@index([menuItemId])
 }

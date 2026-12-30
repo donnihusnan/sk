@@ -91,7 +91,7 @@ function AdminOrdersPage() {
           status: statusFilter,
         },
       }),
-    refetchInterval: 20_000,
+    refetchInterval: 60_000,
   })
 
   React.useEffect(() => {

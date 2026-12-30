@@ -314,6 +314,7 @@ export const uploadMenuImage = createServerFn({ method: 'POST' })
       .from(bucket)
       .upload(safeName, buffer, {
         contentType: data.mimeType,
+        cacheControl: '31536000',
         upsert: true,
       })
 
